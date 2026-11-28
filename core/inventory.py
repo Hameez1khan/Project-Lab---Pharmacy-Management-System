@@ -16,9 +16,9 @@ def snapshot(instance):
         result[field.attname] = str(value) if isinstance(value, Decimal) or hasattr(value, "isoformat") else value
     return result
 
-def audit(actor, action, instance, before=None, reason=""):
+def audit(actor, action, instance, before=None, reason="", after=None):
     AuditEvent.objects.create(actor=actor, action=action, entity=instance._meta.model_name,
-        entity_id=str(instance.pk), before=before or {}, after={**snapshot(instance), "reason": reason})
+        entity_id=str(instance.pk), before=before or {}, after={**(snapshot(instance) if after is None else after), "reason": reason})
 
 @transaction.atomic
 def adjust_stock(batch_id, change, reason, actor):

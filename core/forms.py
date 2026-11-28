@@ -1,5 +1,5 @@
 from django import forms
-from .models import Product, Batch
+from .models import Product, Batch, Supplier, PurchaseOrder, Delivery
 
 class ProductForm(forms.ModelForm):
     class Meta:
@@ -31,3 +31,38 @@ class AdjustmentForm(forms.Form):
         if value == 0:
             raise forms.ValidationError("", code="zero_change")
         return value
+
+class SupplierForm(forms.ModelForm):
+    class Meta:
+        model=Supplier
+        fields=["name","contact_person","email","phone","address","lead_time_days","active"]
+
+class OrderForm(forms.ModelForm):
+    class Meta:
+        model=PurchaseOrder
+        fields=["supplier","order_date","expected_date","notes"]
+        widgets={"order_date":forms.DateInput(attrs={"type":"date"},format="%Y-%m-%d"),"expected_date":forms.DateInput(attrs={"type":"date"},format="%Y-%m-%d"),"notes":forms.Textarea(attrs={"rows":3})}
+
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields["supplier"].queryset=Supplier.objects.filter(active=True)
+
+class DeliveryForm(forms.ModelForm):
+    class Meta:
+        model=Delivery
+        fields=["supplier","reference","received_date","notes"]
+        widgets={"received_date":forms.DateInput(attrs={"type":"date"},format="%Y-%m-%d"),"notes":forms.Textarea(attrs={"rows":3})}
+
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.fields["supplier"].queryset=Supplier.objects.filter(active=True)
+
+class OrderLineForm(forms.Form):
+    product=forms.ModelChoiceField(queryset=Product.objects.filter(active=True))
+    quantity=forms.IntegerField(min_value=1,max_value=1000000)
+    unit_cost=forms.DecimalField(max_digits=12,decimal_places=2,min_value=0,required=False)
+
+class DeliveryLineForm(OrderLineForm):
+    order_line_id=forms.IntegerField(required=False,widget=forms.HiddenInput())
+    batch_number=forms.CharField(max_length=80)
+    expiry_date=forms.DateField(widget=forms.DateInput(attrs={"type":"date"},format="%Y-%m-%d"))

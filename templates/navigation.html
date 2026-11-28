@@ -7,4 +7,5 @@
 <a href="{% url 'returns' %}">{% t 'returns' %}</a>
 <a href="{% url 'prescriptions' %}">{% t 'prescriptions' %}</a>
 <a href="{% url 'settings' %}">{% t 'settings' %}</a>
+{% if user.is_admin %}<a href="{% url 'orders' %}">{% t 'purchasing' %}</a>{% endif %}
 {% if user.is_admin %}<a href="{% url 'audit' %}">{% t 'audit' %}</a><a href="{% url 'users' %}">{% t 'users' %}</a>{% endif %}

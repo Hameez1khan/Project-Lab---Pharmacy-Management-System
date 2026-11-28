@@ -1,6 +1,6 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-from django.db.models import Q
+from django.db.models import Q, F
 from django.core.validators import MinValueValidator, RegexValidator
 
 class User(AbstractUser):
@@ -110,3 +110,61 @@ class ReturnAllocation(models.Model):
     return_line = models.ForeignKey(ReturnLine, on_delete=models.PROTECT, related_name="allocations")
     allocation = models.ForeignKey(Allocation, on_delete=models.PROTECT, related_name="returns")
     quantity = models.PositiveIntegerField()
+
+class Supplier(models.Model):
+    name = models.CharField(max_length=150, unique=True)
+    contact_person = models.CharField(max_length=120, blank=True)
+    email = models.EmailField(blank=True)
+    phone = models.CharField(max_length=40, blank=True)
+    address = models.CharField(max_length=250, blank=True)
+    lead_time_days = models.PositiveSmallIntegerField(default=7)
+    active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.name
+
+class PurchaseOrder(models.Model):
+    supplier = models.ForeignKey(Supplier,on_delete=models.PROTECT,related_name="orders")
+    order_date = models.DateField()
+    expected_date = models.DateField()
+    status = models.CharField(max_length=24,default="draft")
+    notes = models.TextField(blank=True,max_length=2000)
+    actor = models.ForeignKey(User,on_delete=models.PROTECT)
+    total = models.DecimalField(max_digits=14,decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def reference(self):
+        return f"PO-{self.order_date:%Y%m%d}-{self.pk:05d}"
+
+class PurchaseOrderLine(models.Model):
+    order = models.ForeignKey(PurchaseOrder,on_delete=models.CASCADE,related_name="lines")
+    product = models.ForeignKey(Product,on_delete=models.PROTECT)
+    quantity = models.PositiveIntegerField()
+    received_quantity = models.PositiveIntegerField(default=0)
+    unit_cost = models.DecimalField(max_digits=12,decimal_places=2)
+
+    class Meta:
+        constraints=[models.CheckConstraint(condition=Q(received_quantity__lte=F("quantity")),name="order_no_overdelivery")]
+
+    @property
+    def outstanding(self):
+        return self.quantity-self.received_quantity
+
+class Delivery(models.Model):
+    supplier = models.ForeignKey(Supplier,on_delete=models.PROTECT,related_name="deliveries")
+    order = models.ForeignKey(PurchaseOrder,null=True,blank=True,on_delete=models.PROTECT,related_name="deliveries")
+    reference = models.CharField(max_length=80,unique=True)
+    received_date = models.DateField()
+    notes = models.TextField(blank=True,max_length=2000)
+    actor = models.ForeignKey(User,on_delete=models.PROTECT)
+    total = models.DecimalField(max_digits=14,decimal_places=2)
+
+class DeliveryLine(models.Model):
+    delivery = models.ForeignKey(Delivery,on_delete=models.PROTECT,related_name="lines")
+    order_line = models.ForeignKey(PurchaseOrderLine,null=True,blank=True,on_delete=models.PROTECT)
+    product = models.ForeignKey(Product,on_delete=models.PROTECT)
+    batch = models.ForeignKey(Batch,on_delete=models.PROTECT)
+    quantity = models.PositiveIntegerField()
+    unit_cost = models.DecimalField(max_digits=12,decimal_places=2)
+    subtotal = models.DecimalField(max_digits=14,decimal_places=2)

@@ -4,7 +4,7 @@ Independent browser application. The desktop project is a read-only reference, n
 
 ## Current development gate
 
-Milestone 1: foundation, authentication, administrator user creation, password management and localization shell. Inventory and other workflows are not yet implemented. See verification/APPROVALS.md for independent gate decisions.
+Milestones 1-3 independently approved: authentication, inventory/audit, FEFO sales, prescriptions and returns. Milestone 4 purchasing/reorder is implemented and awaiting its final independent correction review. Dashboard/reporting/data exchange/performance and final integration remain pending. See verification/APPROVALS.md for evidence and current gate decisions.
 
 ## Local setup (PowerShell, Python 3.13)
 

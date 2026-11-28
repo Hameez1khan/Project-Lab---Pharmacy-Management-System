@@ -2,6 +2,7 @@ from django.urls import path
 from core import views
 from core import inventory_views as inventory
 from core import sales_views as sales
+from core import purchasing_views as purchases
 
 urlpatterns = [path("", views.home, name="home"), path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"), path("language/", views.language_view, name="language"),
@@ -20,4 +21,17 @@ urlpatterns = [path("", views.home, name="home"), path("login/", views.login_vie
     path("pos/checkout/",sales.finalize,name="checkout"), path("sales/",sales.sales_history,name="sales"),
     path("sales/<int:pk>/receipt/",sales.receipt,name="receipt"),path("sales/<int:pk>/return/",sales.return_view,name="return_sale"),
     path("returns/",sales.returns_history,name="returns"),path("returns/<int:pk>/",sales.return_receipt,name="return_receipt"),
-    path("prescriptions/",sales.prescriptions,name="prescriptions")]
+    path("prescriptions/",sales.prescriptions,name="prescriptions"),
+    path("purchasing/",purchases.orders,name="orders"),
+    path("purchasing/orders/new/",purchases.order_edit,name="order_new"),
+    path("purchasing/orders/<int:pk>/",purchases.order_detail,name="order_detail"),
+    path("purchasing/orders/<int:pk>/edit/",purchases.order_edit,name="order_edit"),
+    path("purchasing/orders/<int:pk>/status/",purchases.order_status,name="order_status"),
+    path("purchasing/orders/<int:order_id>/receive/",purchases.receive,name="order_receive"),
+    path("purchasing/receive/",purchases.receive,name="receive"),
+    path("purchasing/deliveries/",purchases.deliveries,name="deliveries"),
+    path("purchasing/deliveries/<int:pk>/",purchases.delivery_detail,name="delivery_detail"),
+    path("purchasing/suppliers/",purchases.suppliers,name="suppliers"),
+    path("purchasing/suppliers/new/",purchases.supplier_edit,name="supplier_new"),
+    path("purchasing/suppliers/<int:pk>/edit/",purchases.supplier_edit,name="supplier_edit"),
+    path("purchasing/reorder/",purchases.reorder,name="reorder")]
