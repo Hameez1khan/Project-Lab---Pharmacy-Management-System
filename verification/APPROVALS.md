@@ -40,7 +40,19 @@ R3-1 corrected and independently retested: 11 rule/concurrency/browser tests pas
 Rejection R3-2: accepted product price 9999999999.99 and quantity 100000 creates a Sale total beyond DecimalField precision. It commits, then reading the Sale raises decimal.InvalidOperation, breaking receipt/history. Independent test `test_sale_total_cannot_exceed_database_money_precision` reproduces. It permits either explicit validation/rollback or exact readable storage; not silently persisted unreadable money. Gate remains REJECTED.
 
 Final M3 decision 2026-11-29: APPROVE after corrections. `python manage.py test verification.test_sales verification.test_browser_sales core.tests --settings=verification.file_settings -v 1`: 31 tests passed in 53.729 seconds. Both rejection regressions remain asserted. File-backed concurrent requests independently tested; money guard validates per-line and cumulative amounts before mutation. Browser workflow re-executed after fixes. Visually inspected English POS desktop and Arabic prescriptions mobile screenshots; identifiers isolated, readable layout. Developer may begin M4. Full integration and final acceptance remain pending.
-## Gate M4 - pending
+## Gate M4 - APPROVED after audit and visual corrections
+
+2026-11-29: 8 independent purchasing rules/file-concurrency tests passed in 7.361 seconds; duplicate delivery race increases stock only once. Real browser test passed in 12.208 seconds: supplier creation, product purchase-cost autofill and line total, draft/pending/ordered, receipt 4+6, visible delivery notes, full receipt, edited recommendation creating draft, en/hu/ar desktop/mobile purchasing pages. Exact order-reference search and pharmacist endpoint denial also passed.
+
+Rejection R4-1: order_saved audit captures header only while save_order deletes old lines. Editing 10 units at 65.25 to 5 units at 130.50 leaves total unchanged, losing before/after line evidence. `test_order_edit_audit_preserves_old_and_new_line_values` fails on missing lines in before/after snapshots. Preserve product, quantity and planned cost line snapshots transactionally. Requested calculation provenance has been added to reorder details and awaits final visual review. Gate held.
+
+R4-1 fixed and retested: 34 combined independent purchasing/browser/developer tests passed in 55.850 seconds. Full line snapshots retained before replacement and after save.
+
+Visual rejection R4-2: expanded Calculation inside narrow Suggested cell grows a single inventory recommendation row to roughly 530px, with large blank gaps in other columns. Inspected screenshot m4-purchasing-reorder-en-1440.png. Put detailed formula in a full-width expandable panel/row or accessible dialog so data columns remain scannable; verify actual browser again. Arabic mobile deliveries screenshot is readable. Gate still held for this UI correction.
+
+R4-2 dialog correction: 11 independent purchasing/browser tests passed in 20.767 seconds. Actual modal leaves row height unchanged and Escape closes it. English screenshot fixed. Arabic modal still mixes mathematical expression direction with RTL labels, visibly reversing division order; request explicit isolated LTR math spans before approval.
+
+Final M4 decision 2026-11-29: APPROVE. All four complete math expressions explicitly isolated LTR; real browser retest passed in 10.935 seconds, asserting four isolated spans, unchanged data-row height and Escape dismissal. Re-inspected Arabic mobile screenshot: division now reads 0 / 30 = 0,00 in the correct order, labels remain RTL. Earlier 34-test combined regression and 11-test purchasing/concurrency/browser rerun remain clean. R4-1/R4-2 resolved. Developer may begin M5.
 ## Gate M5 - pending
 ## Gate M6 - pending
 
