@@ -20,7 +20,15 @@ Evidence independently executed using the new repository .venv, with TEMP/TMP an
 
 Scope reminders for later gates: account disabling/role changes/last-admin handling need administrative workflow coverage if exposed; current tests prove session behavior on database changes. Detailed localized validation feedback and complete user management remain subject to integrated review. M1 home is an account shell, not dashboard approval.
 
-## Gate M2 - pending
+## Gate M2 - APPROVED
+
+2026-11-29: APPROVE inventory milestone. Developer may begin M3. Reviewed Product/Batch schema, forms, inventory service/views, routes and rendered templates.
+
+- `python manage.py test verification.test_inventory core.tests -v 1`: 25 passed (11 independent inventory plus 14 developer regression tests), 46.080 seconds. Stock excludes expired/archived batches and includes today; reasoned adjustments, before/after/actor audit, insufficient/invalid changes, injected audit-write failure rollback, pharmacist mutation denial, metadata-edit quantity/product tampering, exact-money validation, duplicates, archive stock guard/history preservation, escaped HTML and barcode/category filtering.
+- `python manage.py test verification.test_browser_inventory -v 1`: 1 real Edge browser test passed, 8.266 seconds. Created product and batch, adjusted stock 10 to 8 with reason, verified stored quantity/audit afterwards, filtered expired batches, exercised product/batch/audit pages in all locales at 1440 and 390 widths. No page JavaScript errors or document-level overflow.
+- Initial browser harness failed because Playwright's sync API runs an event loop and Django disallows synchronous ORM calls there. Fixed verifier harness to use browser-visible IDs and verify persistence after browser context exits; no application defect concealed.
+- Visually inspected `m2-products-en-1440.png` and `m2-batches-ar-390.png`. Desktop columns align; Arabic RTL mobile table is contained in its horizontal scroll region. Evidence under ignored verification/artifacts/.
+- Multi-user stock race and checkout integration remain mandatory M3 checks; M2 approval does not waive them. Archive preserves records rather than deleting history.
 ## Gate M3 - pending
 ## Gate M4 - pending
 ## Gate M5 - pending
