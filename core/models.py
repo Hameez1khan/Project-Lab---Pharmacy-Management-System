@@ -62,3 +62,51 @@ class Batch(models.Model):
 
     def __str__(self):
         return f"{self.product.name} / {self.batch_number}"
+
+class Sale(models.Model):
+    cashier = models.ForeignKey(User, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    payment_method = models.CharField(max_length=10, choices=[("cash","Cash"),("card","Card")])
+    total = models.DecimalField(max_digits=14, decimal_places=2)
+    token = models.UUIDField(unique=True)
+    request_hash = models.CharField(max_length=64)
+
+class SaleLine(models.Model):
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="lines")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    product_name = models.CharField(max_length=180)
+    quantity = models.PositiveIntegerField()
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    subtotal = models.DecimalField(max_digits=14, decimal_places=2)
+
+class Allocation(models.Model):
+    line = models.ForeignKey(SaleLine, on_delete=models.PROTECT, related_name="allocations")
+    batch = models.ForeignKey(Batch, on_delete=models.PROTECT)
+    quantity = models.PositiveIntegerField()
+    expiry_date = models.DateField()
+    batch_number = models.CharField(max_length=80)
+
+class Prescription(models.Model):
+    line = models.OneToOneField(SaleLine, on_delete=models.PROTECT, related_name="prescription")
+    customer_name = models.CharField(max_length=120)
+    customer_identity = models.CharField(max_length=9)
+
+class SaleReturn(models.Model):
+    sale = models.ForeignKey(Sale, on_delete=models.PROTECT, related_name="returns")
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    total = models.DecimalField(max_digits=14, decimal_places=2)
+    reason = models.CharField(max_length=500)
+    token = models.UUIDField(unique=True)
+    request_hash = models.CharField(max_length=64)
+
+class ReturnLine(models.Model):
+    return_record = models.ForeignKey(SaleReturn, on_delete=models.PROTECT, related_name="lines")
+    sale_line = models.ForeignKey(SaleLine, on_delete=models.PROTECT, related_name="returns")
+    quantity = models.PositiveIntegerField()
+    subtotal = models.DecimalField(max_digits=14, decimal_places=2)
+
+class ReturnAllocation(models.Model):
+    return_line = models.ForeignKey(ReturnLine, on_delete=models.PROTECT, related_name="allocations")
+    allocation = models.ForeignKey(Allocation, on_delete=models.PROTECT, related_name="returns")
+    quantity = models.PositiveIntegerField()

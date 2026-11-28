@@ -1,6 +1,7 @@
 from django.urls import path
 from core import views
 from core import inventory_views as inventory
+from core import sales_views as sales
 
 urlpatterns = [path("", views.home, name="home"), path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"), path("language/", views.language_view, name="language"),
@@ -14,4 +15,9 @@ urlpatterns = [path("", views.home, name="home"), path("login/", views.login_vie
     path("batches/<int:pk>/edit/", inventory.batch_edit, name="batch_edit"),
     path("batches/<int:pk>/adjust/", inventory.adjustment, name="adjustment"),
     path("inventory/<str:kind>/<int:pk>/archive/", inventory.archive, name="archive"),
-    path("audit/", inventory.audit_history, name="audit")]
+    path("audit/", inventory.audit_history, name="audit"),
+    path("pos/",sales.pos,name="pos"), path("pos/cart/",sales.cart_update,name="cart_update"),
+    path("pos/checkout/",sales.finalize,name="checkout"), path("sales/",sales.sales_history,name="sales"),
+    path("sales/<int:pk>/receipt/",sales.receipt,name="receipt"),path("sales/<int:pk>/return/",sales.return_view,name="return_sale"),
+    path("returns/",sales.returns_history,name="returns"),path("returns/<int:pk>/",sales.return_receipt,name="return_receipt"),
+    path("prescriptions/",sales.prescriptions,name="prescriptions")]
