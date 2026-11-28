@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% load words %}{% block content %}<h1>{% t 'welcome' %}, {{ user.username }}</h1><section><h2>{% t 'account' %}</h2><dl><dt>{% t 'role' %}</dt><dd>{% if user.is_admin %}{% t 'admin' %}{% else %}{% t 'pharmacist' %}{% endif %}</dd><dt>{% t 'status' %}</dt><dd>{% t 'active' %}</dd></dl></section>{% endblock %}

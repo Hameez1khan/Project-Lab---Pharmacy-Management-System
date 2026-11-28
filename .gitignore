@@ -1,0 +1,9 @@
+.venv/
+.cache/
+.tmp/
+__pycache__/
+*.pyc
+runtime/
+staticfiles/
+.env
+test-results/
