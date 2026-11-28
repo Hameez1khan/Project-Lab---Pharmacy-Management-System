@@ -1,5 +1,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.db.models import Q
+from django.core.validators import MinValueValidator, RegexValidator
 
 class User(AbstractUser):
     class Role(models.TextChoices):
@@ -24,3 +26,39 @@ class AuditEvent(models.Model):
     before = models.JSONField(default=dict)
     after = models.JSONField(default=dict)
     created_at = models.DateTimeField(auto_now_add=True)
+
+class Product(models.Model):
+    name = models.CharField(max_length=180)
+    dosage_form = models.CharField(max_length=100)
+    barcode = models.CharField(max_length=14, unique=True, validators=[RegexValidator(r"^[0-9]{8,14}$", code="barcode")])
+    category = models.CharField(max_length=100)
+    manufacturer = models.CharField(max_length=120, blank=True)
+    selling_price = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    min_stock = models.PositiveIntegerField(default=10)
+    prescription_required = models.BooleanField(default=False)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name", "pk"]
+        constraints = [models.CheckConstraint(condition=Q(selling_price__gte=0) & Q(purchase_cost__gte=0), name="product_nonnegative_prices")]
+
+    def __str__(self):
+        return self.name
+
+class Batch(models.Model):
+    product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="batches")
+    batch_number = models.CharField(max_length=80)
+    expiry_date = models.DateField()
+    quantity = models.PositiveIntegerField(default=0)
+    purchase_cost = models.DecimalField(max_digits=12, decimal_places=2, validators=[MinValueValidator(0)])
+    discount_percent = models.PositiveSmallIntegerField(default=0)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["expiry_date", "pk"]
+        constraints = [models.UniqueConstraint(fields=["product", "batch_number"], name="unique_product_batch"),
+            models.CheckConstraint(condition=Q(purchase_cost__gte=0) & Q(discount_percent__lte=100), name="batch_valid_cost_discount")]
+
+    def __str__(self):
+        return f"{self.product.name} / {self.batch_number}"

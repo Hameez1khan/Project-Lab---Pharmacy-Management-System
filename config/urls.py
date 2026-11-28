@@ -1,7 +1,17 @@
 from django.urls import path
 from core import views
+from core import inventory_views as inventory
 
 urlpatterns = [path("", views.home, name="home"), path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"), path("language/", views.language_view, name="language"),
     path("settings/", views.settings_view, name="settings"), path("users/", views.users_view, name="users"),
-    path("api/session/", views.session_view, name="session")]
+    path("api/session/", views.session_view, name="session"),
+    path("products/", inventory.products, name="products"),
+    path("products/new/", inventory.product_edit, name="product_new"),
+    path("products/<int:pk>/edit/", inventory.product_edit, name="product_edit"),
+    path("batches/", inventory.batches, name="batches"),
+    path("batches/new/", inventory.batch_edit, name="batch_new"),
+    path("batches/<int:pk>/edit/", inventory.batch_edit, name="batch_edit"),
+    path("batches/<int:pk>/adjust/", inventory.adjustment, name="adjustment"),
+    path("inventory/<str:kind>/<int:pk>/archive/", inventory.archive, name="archive"),
+    path("audit/", inventory.audit_history, name="audit")]
