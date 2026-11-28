@@ -29,7 +29,17 @@ Scope reminders for later gates: account disabling/role changes/last-admin handl
 - Initial browser harness failed because Playwright's sync API runs an event loop and Django disallows synchronous ORM calls there. Fixed verifier harness to use browser-visible IDs and verify persistence after browser context exits; no application defect concealed.
 - Visually inspected `m2-products-en-1440.png` and `m2-batches-ar-390.png`. Desktop columns align; Arabic RTL mobile table is contained in its horizontal scroll region. Evidence under ignored verification/artifacts/.
 - Multi-user stock race and checkout integration remain mandatory M3 checks; M2 approval does not waive them. Archive preserves records rather than deleting history.
-## Gate M3 - pending
+## Gate M3 - APPROVED after two correction cycles
+
+2026-11-29 first review: 9 independent sales-rule/file-backed concurrency tests passed in 8.883 seconds (`python manage.py test verification.test_sales --settings=verification.file_settings -v 2`, before price-display case added). Includes simultaneous competing sales, same-token duplicate checkout and excess concurrent refunds; all preserve stock/record invariants.
+
+Rejection R3-1: POS product card displays raw selling_price while cart and checkout apply the active discount. Product 120.50 with 10% discount renders 120.50 instead of 108.45. `verification.test_sales.SalesAcceptanceTests.test_pos_card_shows_the_same_discounted_price_as_checkout` independently fails against /pos/. Fix by sharing authoritative pricing logic in list/cart/checkout; do not remove discount or weaken the assertion. Browser sale/refund/receipt verification still pending.
+
+R3-1 corrected and independently retested: 11 rule/concurrency/browser tests passed in 19.230 seconds. Real pharmacist browser scanner lookup, 4-unit split FEFO/Rx sale for 433.80, receipt download, partial return 108.45, remaining original batches EARLY=1/LATE=3 verified; locale/responsive pages inspected.
+
+Rejection R3-2: accepted product price 9999999999.99 and quantity 100000 creates a Sale total beyond DecimalField precision. It commits, then reading the Sale raises decimal.InvalidOperation, breaking receipt/history. Independent test `test_sale_total_cannot_exceed_database_money_precision` reproduces. It permits either explicit validation/rollback or exact readable storage; not silently persisted unreadable money. Gate remains REJECTED.
+
+Final M3 decision 2026-11-29: APPROVE after corrections. `python manage.py test verification.test_sales verification.test_browser_sales core.tests --settings=verification.file_settings -v 1`: 31 tests passed in 53.729 seconds. Both rejection regressions remain asserted. File-backed concurrent requests independently tested; money guard validates per-line and cumulative amounts before mutation. Browser workflow re-executed after fixes. Visually inspected English POS desktop and Arabic prescriptions mobile screenshots; identifiers isolated, readable layout. Developer may begin M4. Full integration and final acceptance remain pending.
 ## Gate M4 - pending
 ## Gate M5 - pending
 ## Gate M6 - pending
