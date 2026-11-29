@@ -1,6 +1,6 @@
 # Independent acceptance matrix
 
-Owner: khalis_dawa_verifier. Status: all gates pending. No implementation is approved by this document.
+Owner: khalis_dawa_verifier. Status: M1-M4 approved with evidence in APPROVALS.md; M5 in verification and M6 pending. No final system approval.
 
 ## Boundaries and evidence
 
@@ -42,4 +42,8 @@ Frontend component behavior must be tested even for server-rendered architecture
 
 ## Final parity ledger
 
-All pending: authentication; user management; dashboard; products; batches; stock adjustments; POS; barcode; FEFO; prescriptions; sales/history/receipts; returns; suppliers; purchase orders; direct/partial receiving; reorder; audit; reports; Excel; exact backup/restore; metrics/benchmarks; translations; responsive accessibility; security; migrations; documented startup; original-project preservation.
+Approved within milestone scope: authentication/session foundation; products; batches; stock adjustments; POS; barcode; FEFO; prescriptions; sales/history/receipts; returns; suppliers; purchase orders; direct/partial receiving; reorder; transactional audit evidence. These remain subject to integration regression checks.
+
+In verification: dashboard; summary reports; Excel; exact backup/restore; metrics/benchmarks. Early reporting/chart and workbook roundtrip tests pass; malformed-import findings remain open as R5-1.
+
+Pending final coverage: complete user management; translation audit; responsive accessibility; security; fresh setup/migrations; production startup; functional parity integration; original-project preservation evidence from coordinator.

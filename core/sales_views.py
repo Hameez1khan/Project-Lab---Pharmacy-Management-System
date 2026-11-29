@@ -1,4 +1,5 @@
 import uuid
+import time
 from decimal import Decimal
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -10,6 +11,8 @@ from django.views.decorators.http import require_POST
 from .models import Product, Batch, Sale, Prescription, SaleReturn
 from .inventory import products_with_stock
 from .sales import checkout, return_sale, price_for
+from .performance import measured,record_phase
+from .models import PerformanceMetric
 
 def cart_details(request):
     cart=request.session.get("cart",{})
@@ -27,7 +30,9 @@ def cart_details(request):
     return rows,total
 
 @login_required
+@measured("product_search")
 def pos(request):
+    search_started=time.perf_counter()
     query=request.GET.get("q","").strip()[:180]
     rows=products_with_stock().filter(active=True)
     if query:
@@ -36,6 +41,7 @@ def pos(request):
     for product in page:
         eligible=Batch.objects.filter(product=product,active=True,quantity__gt=0,expiry_date__gte=timezone.localdate())
         product.pos_price=price_for(product,eligible)
+    if query.isascii() and query.isdigit():record_phase("barcode_lookup","lookup",search_started)
     cart,total=cart_details(request)
     if "checkout_token" not in request.session:
         request.session["checkout_token"]=str(uuid.uuid4())
@@ -44,6 +50,7 @@ def pos(request):
 
 @login_required
 @require_POST
+@measured("cart")
 def cart_update(request):
     try:
         product_id=int(request.POST.get("product_id",""))
@@ -58,6 +65,7 @@ def cart_update(request):
             cart[str(product_id)]=quantity
         else:
             cart.pop(str(product_id),None)
+        if not request.session.get("cart") and cart:request.session["cart_started"]=time.time()
         request.session["cart"]=cart
         request.session["checkout_token"]=str(uuid.uuid4())
     except (ValueError,TypeError):
@@ -75,6 +83,11 @@ def finalize(request):
         messages.error(request,str(exc))
         return redirect("pos")
     request.session["cart"]={}
+    started=request.session.pop("cart_started",None)
+    if started:
+        from django.db import DatabaseError
+        try:PerformanceMetric.objects.create(operation="checkout",phase="cart_elapsed",kind="wall_clock",duration_ms=max(0,(time.time()-started)*1000))
+        except DatabaseError:pass
     request.session.pop("checkout_token",None)
     return redirect("receipt",pk=sale.pk)
 
@@ -87,6 +100,7 @@ def sales_history(request):
     return render(request,"sales.html",{"page":Paginator(rows,25).get_page(request.GET.get("page")),"search":query})
 
 @login_required
+@measured("receipt")
 def receipt(request,pk):
     sale=get_object_or_404(Sale.objects.prefetch_related("lines__allocations"),pk=pk)
     response=render(request,"receipt.html",{"sale":sale})

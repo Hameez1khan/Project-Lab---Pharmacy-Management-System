@@ -3,8 +3,13 @@ from core import views
 from core import inventory_views as inventory
 from core import sales_views as sales
 from core import purchasing_views as purchases
+from core import report_views
+from core import data_views
 
-urlpatterns = [path("", views.home, name="home"), path("login/", views.login_view, name="login"),
+urlpatterns = [path("", report_views.dashboard, name="home"), path("login/", views.login_view, name="login"),
+    path("data/jobs/",data_views.start_job,name="start_job"),
+    path("data/jobs/<str:job_id>/",data_views.job_status,name="job_status"),
+    path("data/jobs/<str:job_id>/download/",data_views.job_download,name="job_download"),
     path("logout/", views.logout_view, name="logout"), path("language/", views.language_view, name="language"),
     path("settings/", views.settings_view, name="settings"), path("users/", views.users_view, name="users"),
     path("api/session/", views.session_view, name="session"),
@@ -34,4 +39,4 @@ urlpatterns = [path("", views.home, name="home"), path("login/", views.login_vie
     path("purchasing/suppliers/",purchases.suppliers,name="suppliers"),
     path("purchasing/suppliers/new/",purchases.supplier_edit,name="supplier_new"),
     path("purchasing/suppliers/<int:pk>/edit/",purchases.supplier_edit,name="supplier_edit"),
-    path("purchasing/reorder/",purchases.reorder,name="reorder")]
+    path("purchasing/reorder/",purchases.reorder,name="reorder"),path("reports/",report_views.reports,name="reports"),path("performance/",report_views.performance,name="performance")]

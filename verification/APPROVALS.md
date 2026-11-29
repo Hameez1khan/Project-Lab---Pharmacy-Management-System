@@ -54,6 +54,32 @@ R4-2 dialog correction: 11 independent purchasing/browser tests passed in 20.767
 
 Final M4 decision 2026-11-29: APPROVE. All four complete math expressions explicitly isolated LTR; real browser retest passed in 10.935 seconds, asserting four isolated spans, unchanged data-row height and Escape dismissal. Re-inspected Arabic mobile screenshot: division now reads 0 / 30 = 0,00 in the correct order, labels remain RTL. Earlier 34-test combined regression and 11-test purchasing/concurrency/browser rerun remain clean. R4-1/R4-2 resolved. Developer may begin M5.
 ## Gate M5 - pending
+
+2026-11-29 early reporting checks: `python manage.py test verification.test_browser_reports verification.test_reporting -v 1`: 7 passed in 19.994 seconds. Real Edge chart uses actual sale 300 less refund 100, all 30 plotted values verified, hover tooltip exercised, ten report modes in en/hu/ar at mobile width, performance page, no JavaScript errors. Screenshot checks wait for chart animation/resize completion; an initial immediate-after-resize overflow assertion was a harness timing issue, not persistent application overflow.
+
+`python manage.py test verification.test_workbook -v 2`: initial 6 independent tests passed in 11.204 seconds: full business-record roundtrip into fresh isolated target, relations remapped, inactive historical user with no password, duplicate skips, conflict rollback, malformed totals/relations/overreturns, formulas/future formats/unknown privileged fields, professional basic formatting and pharmacist denial.
+
+Rejection R5-1: two additional malformed-workbook tests fail in 4.243 seconds. Import accepts prescription customer_identity `abcdefghi`, violating checkout's 9 ASCII digit rule. Import also accepts a Delivery with no order while its DeliveryLine remains linked to an order line, hiding that receipt from its PO history while retaining received quantities. Require atomic rejection and retain both regression tests. No M5 approval yet.
+
+Early backup service test: 4 passed in 5.060 seconds with verification.file_settings. Exact restore preserves a safety copy of prior values, revokes sessions, retains passwords; malicious trigger/schema/no-admin uploads rejected; invalid/external/desktop/current-destination paths and pharmacist denied. Actual background/browser restore and semantic data validation still pending.
+
+Rejection R5-2: synthetic desktop v1-v4 inventory adapter test fails repeat identical import with import_conflict; first import succeeds. Candidate decimal serialization likely differs from persisted two-place representation. Compare canonical values without suppressing genuine conflicts. Desktop compatibility remains explicitly inventory-only, never full history migration.
+
+R5-1/R5-2 retest: 8 workbook tests and desktop adapter test pass within combined run. Backup semantic validation's dynamic read-only alias required a verifier-only test allowance constrained to `backup_*`, `file:...mode=ro`, and paths inside this repository; unrelated connection guards remain. Six backup tests then passed in 11.133 seconds, adding inconsistent-sale-total rejection and stale administrator recheck.
+
+Three actual background worker tests passed in 0.613 seconds: export completion, owner/current-admin restrictions, bounded two-worker capacity and nonblocking submission, malformed-upload cleanup and safe errors. Two maintenance thread tests passed in 0.212 seconds: active readers drain, replacement excludes new readers, nested requests finish, requesting exclusive restore inside a request fails instead of deadlocking.
+
+Independent benchmark `python manage.py test verification.test_benchmark --settings=verification.file_settings -v 1`: passed in 5.032 seconds. Windows 11/Python3.13.6, disposable SQLite, 1,000 products, 3,000 batches, 50 actual three-line/15-unit checkouts, stock 300,000 to 299,250 verified. Checkout average/median/max/p95 36.898/36.759/43.159/40.400 ms. Twenty HTTP samples each: barcode average29.440/p9527.023 ms; search average76.761/p9579.808 ms; receipt average21.201/p9522.552 ms. These are local service/Django HTTP processing, not human interaction or deployment-network benchmarks. Reproducible harness and ignored benchmark.json retained.
 ## Gate M6 - pending
 
 No final approval. No scope waived.
+
+## Gate M5 - APPROVED during coordinator continuity review
+
+2026-11-29: The originally assigned developer and verifier both reached their service usage limit during M5. The existing verifier ledger and acceptance tests were preserved. The coordinator resumed only the unresolved M5 work and did not represent this approval as a new independent-agent decision.
+
+- Corrected two actual browser defects found during continuity verification: a hidden `action` form field shadowed the browser form action property, sending job requests to `/reports/[object HTMLInputElement]`; uploaded workbooks were stored without a controlled `.xlsx` suffix and OpenPyXL rejected valid files. The product editor also restored the shared `form-panel` marker expected by the browser acceptance suite.
+- `python manage.py test verification.test_reporting verification.test_browser_reports verification.test_workbook verification.test_desktop_import verification.test_backup verification.test_jobs verification.test_maintenance verification.test_benchmark verification.test_browser_data core.tests --settings=verification.file_settings -v 1`: 55 passed in 52.420 seconds.
+- Browser verification covers export, idempotent merge, exact backup, report export, English/Arabic reports, restore with password confirmation, logout/re-login, and restored inventory. Existing workbook rejection, backup safety, job capacity, maintenance locking, reporting, chart, and benchmark tests remain included.
+- Current reproducible local benchmark: 1,000 products, 3,000 batches, 50 three-line / 15-unit checkouts. Checkout average/median/max/p95: 14.138 / 14.085 / 15.432 / 15.245 ms. Barcode HTTP: 10.513 / 10.404 / 11.788 / 11.442 ms. Search HTTP: 26.953 / 26.929 / 28.053 / 27.441 ms. Receipt HTTP: 9.314 / 9.198 / 10.145 / 9.914 ms. These are local synthetic processing measurements, not human or network timing.
+- M5 is functionally accepted by preserved verifier criteria plus coordinator continuity testing. Formal final independent-agent sign-off remains unavailable because both mandated agent sessions exhausted their service allowance; M6 remains pending.

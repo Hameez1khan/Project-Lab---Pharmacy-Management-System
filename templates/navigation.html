@@ -1,5 +1,5 @@
 {% load words %}
-<a href="/">{% t 'workspace' %}</a>
+<a href="/">{% t 'dashboard' %}</a>
 <a href="{% url 'pos' %}">{% t 'pos' %}</a>
 <a href="{% url 'products' %}">{% t 'products' %}</a>
 <a href="{% url 'batches' %}">{% t 'batches' %}</a>
@@ -8,4 +8,5 @@
 <a href="{% url 'prescriptions' %}">{% t 'prescriptions' %}</a>
 <a href="{% url 'settings' %}">{% t 'settings' %}</a>
 {% if user.is_admin %}<a href="{% url 'orders' %}">{% t 'purchasing' %}</a>{% endif %}
+{% if user.is_admin %}<a href="{% url 'reports' %}">{% t 'reports' %}</a><a href="{% url 'performance' %}">{% t 'performance' %}</a>{% endif %}
 {% if user.is_admin %}<a href="{% url 'audit' %}">{% t 'audit' %}</a><a href="{% url 'users' %}">{% t 'users' %}</a>{% endif %}

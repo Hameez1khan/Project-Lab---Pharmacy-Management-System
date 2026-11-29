@@ -26,7 +26,7 @@ DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": db_path
     "OPTIONS": {"timeout": 20, "transaction_mode": "IMMEDIATE"}}}
 INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes", "django.contrib.sessions",
                   "django.contrib.messages", "django.contrib.staticfiles", "core"]
-MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
+MIDDLEWARE = ["django.middleware.security.SecurityMiddleware", "core.maintenance.MaintenanceMiddleware", "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware", "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware", "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware", "core.middleware.LocaleMiddleware"]
@@ -59,4 +59,5 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
 FILE_UPLOAD_TEMP_DIR = str(RUNTIME)
+FILE_UPLOAD_HANDLERS = ["core.uploads.BoundedUploadHandler","django.core.files.uploadhandler.MemoryFileUploadHandler","django.core.files.uploadhandler.TemporaryFileUploadHandler"]
 CSRF_FAILURE_VIEW = "core.views.csrf_failure"

@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 from django.db import transaction
 from django.db.models import Q, Sum, F
 from django.db.models.functions import Coalesce
@@ -13,7 +14,7 @@ def snapshot(instance):
     result = {}
     for field in instance._meta.fields:
         value = getattr(instance, field.attname)
-        result[field.attname] = str(value) if isinstance(value, Decimal) or hasattr(value, "isoformat") else value
+        result[field.attname] = str(value) if isinstance(value, (Decimal,UUID)) or hasattr(value, "isoformat") else value
     return result
 
 def audit(actor, action, instance, before=None, reason="", after=None):

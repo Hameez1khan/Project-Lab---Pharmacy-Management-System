@@ -2,6 +2,7 @@ import hashlib
 import json
 import re
 import uuid
+import time
 from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from django.db import transaction
@@ -9,6 +10,7 @@ from django.db.models import F, Sum
 from django.utils import timezone
 from .models import Product, Batch, Sale, SaleLine, Allocation, Prescription, SaleReturn, ReturnLine, ReturnAllocation, AuditEvent
 from .inventory import snapshot, audit
+from .performance import measured,record_phase
 
 def amount(value):
     value=Decimal(value)
@@ -38,6 +40,7 @@ def price_for(product, batches):
 def fingerprint(payload):
     return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
 
+@measured("checkout")
 @transaction.atomic
 def checkout(items, payment_method, actor, token, customer_name="", customer_identity=""):
     if not actor.is_authenticated or not actor.is_active:
@@ -65,8 +68,11 @@ def checkout(items, payment_method, actor, token, customer_name="", customer_ide
             raise ValueError("product_unavailable")
         if product.prescription_required and (not 1 <= len(customer_name) <= 120 or not re.fullmatch(r"[0-9]{9}",customer_identity)):
             raise ValueError("identity_required")
+        stock_started=time.perf_counter()
         batches=list(Batch.objects.filter(product=product,active=True,quantity__gt=0,expiry_date__gte=today).order_by("expiry_date","pk"))
+        record_phase("checkout","stock_verification",stock_started)
         unit_price=price_for(product,batches)
+        allocation_started=time.perf_counter()
         remaining=quantity
         allocations=[]
         for batch in batches:
@@ -76,9 +82,11 @@ def checkout(items, payment_method, actor, token, customer_name="", customer_ide
                 remaining-=take
         if remaining:
             raise ValueError("sale_insufficient")
+        record_phase("checkout","fefo",allocation_started)
         subtotal=amount(unit_price*quantity)
         total=amount(total+subtotal)
         plan.append((product,quantity,unit_price,subtotal,allocations))
+    write_started=time.perf_counter()
     sale=Sale.objects.create(cashier=actor,payment_method=payment_method,total=total,token=token,request_hash=request_hash)
     for product,quantity,unit_price,subtotal,allocations in plan:
         line=SaleLine.objects.create(sale=sale,product=product,product_name=product.name,quantity=quantity,unit_price=unit_price,subtotal=subtotal)
@@ -92,6 +100,7 @@ def checkout(items, payment_method, actor, token, customer_name="", customer_ide
             batch.refresh_from_db()
             audit(actor,"sale_stock",batch,before,f"Sale {sale.pk}")
     AuditEvent.objects.create(actor=actor,action="sale_completed",entity="sale",entity_id=str(sale.pk),after={"total":str(total)})
+    record_phase("checkout","transaction_writes",write_started)
     return sale
 
 @transaction.atomic

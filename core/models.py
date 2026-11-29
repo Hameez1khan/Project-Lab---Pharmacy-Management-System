@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models import Q, F
 from django.core.validators import MinValueValidator, RegexValidator
+import uuid
 
 class User(AbstractUser):
     class Role(models.TextChoices):
@@ -19,12 +20,13 @@ class LoginAttempt(models.Model):
     started_at = models.DateTimeField()
 
 class AuditEvent(models.Model):
-    actor = models.ForeignKey(User, null=True, on_delete=models.SET_NULL)
+    transfer_key = models.UUIDField(default=uuid.uuid4,unique=True)
+    actor = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
     action = models.CharField(max_length=80)
     entity = models.CharField(max_length=80, blank=True)
     entity_id = models.CharField(max_length=80, blank=True)
-    before = models.JSONField(default=dict)
-    after = models.JSONField(default=dict)
+    before = models.JSONField(default=dict,blank=True)
+    after = models.JSONField(default=dict,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 class Product(models.Model):
@@ -124,6 +126,7 @@ class Supplier(models.Model):
         return self.name
 
 class PurchaseOrder(models.Model):
+    transfer_key = models.UUIDField(default=uuid.uuid4,unique=True)
     supplier = models.ForeignKey(Supplier,on_delete=models.PROTECT,related_name="orders")
     order_date = models.DateField()
     expected_date = models.DateField()
@@ -161,6 +164,7 @@ class Delivery(models.Model):
     total = models.DecimalField(max_digits=14,decimal_places=2)
 
 class DeliveryLine(models.Model):
+    transfer_key = models.UUIDField(default=uuid.uuid4,unique=True)
     delivery = models.ForeignKey(Delivery,on_delete=models.PROTECT,related_name="lines")
     order_line = models.ForeignKey(PurchaseOrderLine,null=True,blank=True,on_delete=models.PROTECT)
     product = models.ForeignKey(Product,on_delete=models.PROTECT)
@@ -168,3 +172,24 @@ class DeliveryLine(models.Model):
     quantity = models.PositiveIntegerField()
     unit_cost = models.DecimalField(max_digits=12,decimal_places=2)
     subtotal = models.DecimalField(max_digits=14,decimal_places=2)
+
+class PerformanceMetric(models.Model):
+    transfer_key = models.UUIDField(default=uuid.uuid4,unique=True)
+    operation = models.CharField(max_length=40)
+    phase = models.CharField(max_length=40)
+    kind = models.CharField(max_length=16,default="processing")
+    duration_ms = models.FloatField()
+    succeeded = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+class DataOrigin(models.Model):
+    token = models.UUIDField(default=uuid.uuid4,unique=True)
+
+class TransferMap(models.Model):
+    origin = models.CharField(max_length=80)
+    model = models.CharField(max_length=80)
+    source_id = models.PositiveBigIntegerField()
+    target_id = models.PositiveBigIntegerField()
+
+    class Meta:
+        constraints=[models.UniqueConstraint(fields=["origin","model","source_id"],name="unique_transfer_source")]
