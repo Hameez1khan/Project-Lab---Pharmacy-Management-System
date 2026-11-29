@@ -7,3 +7,4 @@ runtime/
 staticfiles/
 .env
 test-results/
+protection/latest.json
