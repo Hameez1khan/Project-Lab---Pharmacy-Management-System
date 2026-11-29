@@ -6,10 +6,11 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
 from django.db import transaction
 from django.http import JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 from .models import User, LoginAttempt, AuditEvent
+from .forms import TeamUserEditForm, TeamPasswordResetForm
 from .permissions import admin_required
 
 @require_http_methods(["GET", "POST"])
@@ -101,6 +102,46 @@ def users_view(request):
         messages.success(request, "saved")
         return redirect("users")
     return render(request, "users.html", {"team": User.objects.order_by("username"), "form": form})
+
+def _would_remove_last_admin(member, role, active, was_admin=None):
+    keeps_admin = active and (role == User.Role.ADMIN or member.is_superuser)
+    return ((member.is_admin if was_admin is None else was_admin) and not keeps_admin
+            and not User.objects.filter(is_active=True, role=User.Role.ADMIN).exclude(pk=member.pk).exists())
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_edit(request, pk):
+    member = get_object_or_404(User, pk=pk)
+    before = {"username": member.username, "role": member.role, "is_active": member.is_active}
+    was_admin = member.is_admin
+    form = TeamUserEditForm(request.POST or None, instance=member)
+    if request.method == "POST" and form.is_valid():
+        role = form.cleaned_data["role"]
+        active = form.cleaned_data["is_active"]
+        if _would_remove_last_admin(member, role, active, was_admin):
+            form.add_error(None, "last_admin")
+        else:
+            with transaction.atomic():
+                updated = form.save()
+                AuditEvent.objects.create(actor=request.user, action="user_updated", entity="user", entity_id=str(updated.pk), before=before,
+                    after={"username": updated.username, "role": updated.role, "is_active": updated.is_active})
+            messages.success(request, "saved")
+            return redirect("users")
+    return render(request, "user_edit.html", {"form": form, "member": member})
+
+@admin_required
+@require_http_methods(["GET", "POST"])
+def user_password_reset(request, pk):
+    member = get_object_or_404(User, pk=pk)
+    form = TeamPasswordResetForm(member, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            form.save()
+            AuditEvent.objects.create(actor=request.user, action="user_password_reset", entity="user", entity_id=str(member.pk),
+                after={"username": member.username})
+        messages.success(request, "saved")
+        return redirect("users")
+    return render(request, "user_password_reset.html", {"form": form, "member": member})
 
 def csrf_failure(request, reason=""):
     if not hasattr(request, "language"):

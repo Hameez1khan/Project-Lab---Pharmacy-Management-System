@@ -1,5 +1,6 @@
 from django import forms
-from .models import Product, Batch, Supplier, PurchaseOrder, Delivery
+from django.contrib.auth.forms import SetPasswordForm
+from .models import User, Product, Batch, Supplier, PurchaseOrder, Delivery
 
 class ProductForm(forms.ModelForm):
     class Meta:
@@ -31,6 +32,14 @@ class AdjustmentForm(forms.Form):
         if value == 0:
             raise forms.ValidationError("", code="zero_change")
         return value
+
+class TeamUserEditForm(forms.ModelForm):
+    class Meta:
+        model = User
+        fields = ["role", "is_active"]
+
+class TeamPasswordResetForm(SetPasswordForm):
+    pass
 
 class SupplierForm(forms.ModelForm):
     class Meta:

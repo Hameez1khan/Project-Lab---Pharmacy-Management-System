@@ -51,6 +51,32 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(User.objects.get(username="newstaff").is_superuser)
 
+    def test_admin_can_manage_team_but_cannot_remove_last_active_admin(self):
+        self.client.force_login(self.admin)
+        other = User.objects.create_user("otheradmin", password="River!Green4729", role="admin")
+        response = self.client.post(f"/users/{other.pk}/edit/", {"role": "pharmacist", "is_active": "on"})
+        self.assertEqual(response.status_code, 302)
+        other.refresh_from_db()
+        self.assertEqual(other.role, "pharmacist")
+        response = self.client.post(f"/users/{self.admin.pk}/edit/", {"role": "pharmacist", "is_active": "on"})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(f"/users/{self.staff.pk}/edit/", {"role": "pharmacist", "is_active": ""})
+        self.assertEqual(response.status_code, 302)
+        self.staff.refresh_from_db()
+        self.assertFalse(self.staff.is_active)
+        self.assertTrue(AuditEvent.objects.filter(action="user_updated", entity_id=str(self.staff.pk)).exists())
+
+    def test_admin_can_reset_staff_password_without_storing_it_in_audit(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(f"/users/{self.staff.pk}/password/", {
+            "new_password1": "Forest!Light398", "new_password2": "Forest!Light398",
+        })
+        self.assertEqual(response.status_code, 302)
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password("Forest!Light398"))
+        event = AuditEvent.objects.get(action="user_password_reset", entity_id=str(self.staff.pk))
+        self.assertNotIn("Forest", str(event.after))
+
     def test_languages_and_redirects(self):
         for language in ("en", "hu", "ar"):
             self.client.post("/language/", {"language":language})

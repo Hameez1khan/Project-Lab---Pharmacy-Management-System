@@ -12,6 +12,8 @@ urlpatterns = [path("", report_views.dashboard, name="home"), path("login/", vie
     path("data/jobs/<str:job_id>/download/",data_views.job_download,name="job_download"),
     path("logout/", views.logout_view, name="logout"), path("language/", views.language_view, name="language"),
     path("settings/", views.settings_view, name="settings"), path("users/", views.users_view, name="users"),
+    path("users/<int:pk>/edit/", views.user_edit, name="user_edit"),
+    path("users/<int:pk>/password/", views.user_password_reset, name="user_password_reset"),
     path("api/session/", views.session_view, name="session"),
     path("products/", inventory.products, name="products"),
     path("products/new/", inventory.product_edit, name="product_new"),
