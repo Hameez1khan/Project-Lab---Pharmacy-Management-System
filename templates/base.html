@@ -1,6 +1,80 @@
-{% load static words %}<!doctype html>
-<html lang="{{ language }}" dir="{{ direction }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Khalis Dawa</title><link rel="stylesheet" href="{% static 'app.css' %}"><link rel="stylesheet" href="{% static 'inventory.css' %}"></head>
-<body><link rel="stylesheet" href="{% static 'pos.css' %}"><link rel="stylesheet" href="{% static 'purchasing.css' %}"><link rel="stylesheet" href="{% static 'dialogs.css' %}"><link rel="stylesheet" href="{% static 'reports.css' %}"><script src="{% static 'dialogs.js' %}" defer></script><div class="app-shell">
-{% if user.is_authenticated %}<aside><a class="brand" href="/">✚ <span>Khalis Dawa</span></a><nav>{% include 'navigation.html' %}</nav><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="quiet">{% t 'logout' %}</button></form></aside>{% endif %}
-<div class="main"><header><span class="brand-name">{% if user.is_authenticated %}{{ user.username }}{% else %}Khalis Dawa{% endif %}</span><form method="post" action="{% url 'language' %}" class="language">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><label for="language">{% t 'language' %}</label><select id="language" name="language"><option value="en" {% if language == 'en' %}selected{% endif %}>English</option><option value="hu" {% if language == 'hu' %}selected{% endif %}>Magyar</option><option value="ar" {% if language == 'ar' %}selected{% endif %}>العربية</option></select><button type="submit" class="quiet">{% t 'save' %}</button></form></header>
-<main>{% for message in messages %}<p class="notice" role="status">{% t message.message %}</p>{% endfor %}{% block content %}{% endblock %}</main></div></div></body></html>
+{% load static words %}
+<!doctype html>
+<html lang="{{ language }}" dir="{{ direction }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Khalis Dawa</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'app.css' %}?v=20261208-buttons">
+  <link rel="stylesheet" href="{% static 'inventory.css' %}">
+  <link rel="stylesheet" href="{% static 'pos.css' %}">
+  <link rel="stylesheet" href="{% static 'purchasing.css' %}">
+  <link rel="stylesheet" href="{% static 'dialogs.css' %}">
+  <link rel="stylesheet" href="{% static 'reports.css' %}?v=20261208-batches">
+  <link rel="stylesheet" href="{% static 'login.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'icons.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'controls.css' %}?v=2">
+</head>
+<body>
+  <script src="{% static 'dialogs.js' %}" defer></script>
+  <div class="app-shell">
+    {% if user.is_authenticated %}
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">✚</span><span>Khalis Dawa</span></a>
+      <span class="sidebar-kicker">PHARMACY WORKSPACE</span>
+      <nav>{% include 'navigation.html' %}</nav>
+      <div class="sidebar-footer"><span class="status-dot"></span><span>All systems operational</span><small>Khalis Dawa</small></div>
+    </aside>
+    {% endif %}
+    <div class="main">
+      {% if user.is_authenticated %}
+      <header class="topbar">
+        <time class="current-datetime" id="current-datetime">
+          <span class="clock-date"><span class="clock-weekday"></span><span class="clock-calendar"></span></span>
+          <span class="clock-time"></span>
+        </time>
+        <div class="topbar-actions">
+          <form method="post" action="{% url 'language' %}" class="language topbar-language">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+            <label for="language-topbar">{% t 'language' %}</label>
+            <select id="language-topbar" name="language">
+              <option value="en" {% if language == 'en' %}selected{% endif %}>English</option>
+              <option value="hu" {% if language == 'hu' %}selected{% endif %}>Magyar</option>
+              <option value="ar" {% if language == 'ar' %}selected{% endif %}>العربية</option>
+            </select>
+          </form>
+          <details class="account-menu"><summary><strong>{{ user.get_full_name|default:user.username }}</strong><span>{% if user.is_admin %}Administrator{% else %}Pharmacist{% endif %}</span></summary><div class="account-popover"><a href="{% url 'settings' %}">Account settings</a><button class="quiet account-signout" type="button">{% t 'logout' %}</button></div></details>
+          <form method="post" action="{% url 'logout' %}" class="topbar-logout">{% csrf_token %}<button class="quiet" type="submit">{% t 'logout' %}</button></form>
+        </div>
+      </header>
+      {% endif %}
+      <main>{% for message in messages %}<p class="notice" role="status">{% t message.message %}</p>{% endfor %}{% block content %}{% endblock %}</main>
+    </div>
+  </div>
+  <script>
+    document.querySelector('.account-signout')?.addEventListener('click',()=>document.querySelector('.topbar-logout')?.requestSubmit());
+    document.querySelectorAll('form.language select').forEach(select=>select.addEventListener('change',()=>select.form.submit()));
+    const clock=document.querySelector('#current-datetime');
+    if(clock){
+      const locale={en:'en-GB',hu:'hu-HU',ar:'ar-SA'}[document.documentElement.lang]||'en-GB';
+      const weekdayFormat=new Intl.DateTimeFormat(locale,{weekday:'long'});
+      const dateFormat=new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',year:'numeric',calendar:'gregory'});
+      const timeFormat=new Intl.DateTimeFormat(locale,{hour:'2-digit',minute:'2-digit'});
+      const updateClock=()=>{
+        const now=new Date();
+        clock.dateTime=now.toISOString();
+        clock.querySelector('.clock-weekday').textContent=weekdayFormat.format(now);
+        clock.querySelector('.clock-calendar').textContent=dateFormat.format(now);
+        clock.querySelector('.clock-time').textContent=timeFormat.format(now);
+      };
+      updateClock();
+      window.setInterval(updateClock,30000);
+    }
+  </script>
+  {% lucide_actions as action_icons %}{{ action_icons|json_script:"lucide-actions" }}
+  <script src="{% static 'icons.js' %}?v=2" data-lucide-root="{% static 'lucide/' %}" defer></script>
+</body>
+</html>

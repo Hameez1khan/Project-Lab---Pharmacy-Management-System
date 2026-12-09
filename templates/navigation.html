@@ -1,12 +1,12 @@
 {% load words %}
-<a href="/">{% t 'dashboard' %}</a>
-<a href="{% url 'pos' %}">{% t 'pos' %}</a>
-<a href="{% url 'products' %}">{% t 'products' %}</a>
-<a href="{% url 'batches' %}">{% t 'batches' %}</a>
-<a href="{% url 'sales' %}">{% t 'sales' %}</a>
-<a href="{% url 'returns' %}">{% t 'returns' %}</a>
-<a href="{% url 'prescriptions' %}">{% t 'prescriptions' %}</a>
-<a href="{% url 'settings' %}">{% t 'settings' %}</a>
-{% if user.is_admin %}<a href="{% url 'orders' %}">{% t 'purchasing' %}</a>{% endif %}
-{% if user.is_admin %}<a href="{% url 'reports' %}">{% t 'reports' %}</a><a href="{% url 'performance' %}">{% t 'performance' %}</a>{% endif %}
-{% if user.is_admin %}<a href="{% url 'audit' %}">{% t 'audit' %}</a><a href="{% url 'users' %}">{% t 'users' %}</a>{% endif %}
+<a href="/" data-lucide="layout-dashboard"><span>{% t 'dashboard' %}</span></a>
+<a href="{% url 'pos' %}" data-lucide="shopping-cart"><span>{% t 'pos' %}</span></a>
+<a href="{% url 'products' %}" data-lucide="pill"><span>{% t 'products' %}</span></a>
+<a href="{% url 'batches' %}" data-lucide="package"><span>{% t 'batches' %}</span></a>
+<a href="{% url 'sales' %}" data-lucide="receipt"><span>{% t 'sales' %}</span></a>
+<a href="{% url 'returns' %}" data-lucide="undo-2"><span>{% t 'returns' %}</span></a>
+<a href="{% url 'prescriptions' %}" data-lucide="clipboard-list"><span>{% t 'prescriptions' %}</span></a>
+<a href="{% url 'settings' %}" data-lucide="settings"><span>{% t 'settings' %}</span></a>
+{% if user.is_admin %}<a href="{% url 'orders' %}" data-lucide="truck"><span>{% t 'purchasing' %}</span></a>{% endif %}
+{% if user.is_admin %}<a href="{% url 'reports' %}" data-lucide="chart-no-axes-combined"><span>{% t 'reports' %}</span></a>{% endif %}
+{% if user.is_admin %}<div class="nav-section-label">MANAGEMENT</div><a href="{% url 'audit' %}" data-lucide="scroll-text"><span>{% t 'audit' %}</span></a><a href="{% url 'users' %}" data-lucide="users"><span>{% t 'users' %}</span></a>{% endif %}

@@ -25,6 +25,56 @@ class AuthenticationTests(TestCase):
                                HTTP_X_CSRFTOKEN=client.cookies["csrftoken"].value)
         self.assertEqual(response.status_code, 302)
 
+    def test_settings_admin_changes_selected_user(self):
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get('/settings/'), 'id_target_user')
+        other = Client()
+        other.force_login(self.staff)
+        data = {'target_user': self.staff.pk, 'old_password': 'wrong',
+                'new_password1': 'Forest!Light398', 'new_password2': 'Forest!Light398'}
+        self.assertEqual(self.client.post('/settings/', data).status_code, 200)
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password('River!Green4729'))
+        data['old_password'] = 'River!Green4729'
+        self.assertEqual(self.client.post('/settings/', data).status_code, 302)
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password('Forest!Light398'))
+        self.assertEqual(other.get('/').status_code, 302)
+        self.assertEqual(self.client.get('/settings/').status_code, 200)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password('River!Green4729'))
+        event = AuditEvent.objects.get(action='user_password_reset')
+        self.assertEqual(event.actor_id, self.admin.pk)
+        self.assertEqual(event.entity_id, str(self.staff.pk))
+
+    def test_settings_staff_cannot_target_another_account(self):
+        self.client.force_login(self.staff)
+        self.assertNotContains(self.client.get('/settings/'), 'id_target_user')
+        self.client.post('/settings/', {'target_user': self.admin.pk,
+            'old_password': 'River!Green4729', 'new_password1': 'Forest!Light398',
+            'new_password2': 'Forest!Light398'})
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password('River!Green4729'))
+
+    def test_settings_invalid_target_and_mismatch(self):
+        self.client.force_login(self.admin)
+        for target, confirmation in [('999999', 'Forest!Light398'), (self.staff.pk, 'Mismatch!1234')]:
+            response = self.client.post('/settings/', {'target_user': target,
+                'old_password': 'River!Green4729', 'new_password1': 'Forest!Light398',
+                'new_password2': confirmation})
+            self.assertEqual(response.status_code, 200)
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password('River!Green4729'))
+
+    def test_common_password_shows_specific_error(self):
+        self.client.force_login(self.admin)
+        response = self.client.post('/settings/', {'target_user': self.staff.pk,
+            'old_password': 'River!Green4729', 'new_password1': 'abcde12345',
+            'new_password2': 'abcde12345'})
+        self.assertContains(response, 'This password is too common.')
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password('River!Green4729'))
+
     def test_login_throttled(self):
         for _ in range(5):
             self.assertEqual(self.client.post("/login/", {"username":"manager", "password":"wrong"}).status_code, 200)

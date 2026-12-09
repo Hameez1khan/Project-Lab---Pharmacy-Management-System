@@ -97,8 +97,6 @@ def export_book(path,actor,language="en"):
         ((f"KD-{lookup[models.SaleLine][p.line_id].sale_id}",lookup[models.SaleLine][p.line_id].product_name,p.customer_name,p.customer_identity) for p in records[models.Prescription]))
     visible("audit",["date","username","action","before","after"],
         ((a.created_at.replace(tzinfo=None),username(a.actor_id),tr(a.action,language) if a.action in CATALOG else a.action,json.dumps(a.before,ensure_ascii=False),json.dumps(a.after,ensure_ascii=False)) for a in records[models.AuditEvent]))
-    visible("performance",["date","operation","phase","kind","duration_ms"],
-        ((m.created_at.replace(tzinfo=None),tr(m.operation,language),tr("total_duration" if m.phase=="total" else m.phase,language),tr(m.kind,language),m.duration_ms) for m in records[models.PerformanceMetric]))
     manifest=book.create_sheet("Manifest");manifest.append([VERSION,origin_token])
     technical=book.create_sheet("_records");technical.append(["model","source_id","chunk","payload"])
     for model,items in records.items():

@@ -52,7 +52,7 @@ class SalesBrowserTests(StaticLiveServerTestCase):
                 page.locator("#language").select_option(language); page.locator("form.language button").click()
                 for route in ("/pos/","/sales/","/prescriptions/","/returns/"):
                     page.goto(self.live_server_url+route)
-                    for width in (1440,390):
+                    for width in (1440,768,390):
                         page.set_viewport_size({"width":width,"height":900})
                         self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"),f"{route}/{language}/{width}")
                         page.screenshot(path=str(artifacts/f"m3-{route.strip('/')}-{language}-{width}.png"),full_page=True)

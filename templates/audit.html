@@ -1,1 +1,10 @@
-{% extends 'base.html' %}{% load words %}{% block content %}<h1>{% t 'audit' %}</h1><form class="filters"><label for="q">{% t 'search' %}<input id="q" name="q" value="{{ search }}"></label><button>{% t 'search' %}</button></form><div class="table-wrap"><table><thead><tr><th>{% t 'username' %}</th><th>{% t 'actions' %}</th><th>{% t 'date' %}</th><th>{% t 'details' %}</th></tr></thead><tbody>{% for item in page %}<tr><td>{{ item.actor.username|default:'-' }}</td><td>{% t item.action %}</td><td>{{ item.created_at|date:'DATETIME_FORMAT' }}</td><td><details><summary>{% t 'details' %}</summary><h3>{% t 'before' %}</h3><pre>{{ item.before }}</pre><h3>{% t 'after' %}</h3><pre>{{ item.after }}</pre></details></td></tr>{% empty %}<tr><td colspan="4">{% t 'empty' %}</td></tr>{% endfor %}</tbody></table></div>{% include 'pager.html' %}{% endblock %}
+{% extends 'base.html' %}{% load words static %}{% block content %}
+<link rel="stylesheet" href="{% static 'audit.css' %}?v=1">
+<section class="audit-page">
+<header class="audit-heading"><h1>{% t 'audit_heading' %}</h1><p>{% t 'audit_intro' %}</p></header>
+<form class="audit-search" method="get"><input aria-label="{% t 'search' %}" type="search" name="q" value="{{ search }}" placeholder="{% t 'audit_search' %}"><button type="submit" class="primary">{% t 'search' %}</button></form>
+<div class="audit-table table-wrap"><table><thead><tr><th>{% t 'username' %}</th><th>{% t 'role' %}</th><th>{% t 'audit_description' %}</th><th>{% t 'date' %}</th></tr></thead><tbody>
+{% for item in page %}<tr><td class="audit-username">{{ item.actor.username|default:'—' }}</td><td>{% if item.actor %}{% t item.actor.role %}{% else %}—{% endif %}</td><td class="audit-description">{{ item.description }}</td><td class="audit-date">{{ item.created_at|date:'d/m/Y H:i' }}</td></tr>
+{% empty %}<tr><td colspan="4">{% t 'empty' %}</td></tr>{% endfor %}
+</tbody></table><footer class="audit-footer"><span>{{ page.start_index }}–{{ page.end_index }} / {{ page.paginator.count }}</span>{% include 'pager.html' %}</footer></div>
+</section>{% endblock %}

@@ -1,0 +1,192 @@
+.login-form-panel .role-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 28px 0 26px;
+}
+
+.login-form-panel .role-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.login-form-panel .role-option:hover {
+  border-color: #86bfb5;
+  background: #f2faf8;
+}
+
+.login-form-panel .role-option.selected {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: #fff;
+  box-shadow: 0 4px 12px #087f7226;
+}
+
+.login-form-panel .role-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.login-form-panel .role-option:has(input:focus-visible) {
+  outline: 3px solid #c98a32;
+  outline-offset: 2px;
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-field input {
+  width: 100%;
+  padding-inline-end: 52px;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 5px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.password-toggle:hover {
+  background: var(--bg);
+  color: var(--ink);
+}
+
+main .login-form-panel .password-field .password-toggle {
+  display: grid;
+  place-items: center;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline-end: 4px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+main .login-form-panel .password-field .password-toggle:hover {
+  background: #e8f3f0;
+  color: var(--teal);
+  border: 0;
+  box-shadow: none;
+}
+
+.login-form-panel .login-options {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.login-form-panel .login-options > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.login-form-panel .login-options input[type="checkbox"] {
+  accent-color: var(--teal);
+}
+
+.login-form-panel .login-submit {
+  min-height: 48px;
+  margin-top: 24px;
+  border-radius: 8px;
+  box-shadow: 0 4px 10px #087f7220;
+}
+
+.login-form-panel .login-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px #087f7230;
+}
+
+.login-language select,
+.topbar-language select {
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .login-panel-top {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .login-panel-top .login-language {
+    margin-inline-start: 0;
+  }
+
+  .login-form-panel .role-switch {
+    gap: 8px;
+  }
+
+  .login-form-panel .role-option {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  .login-form-panel .login-options {
+    align-items: flex-start;
+  }
+}
+.login-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.login-panel-top .login-language {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.login-panel-top .login-language label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.login-panel-top .login-kicker {
+  margin: 0;
+  line-height: 16px;
+}
+
+.login-panel-top .login-language select {
+  min-height: 36px;
+  padding: 7px 10px;
+  color: var(--ink);
+  font-size: 12px;
+}
+

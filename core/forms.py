@@ -41,6 +41,26 @@ class TeamUserEditForm(forms.ModelForm):
 class TeamPasswordResetForm(SetPasswordForm):
     pass
 
+class AdminPasswordChangeForm(SetPasswordForm):
+    target_user = forms.ModelChoiceField(queryset=User.objects.order_by("username"), required=False)
+    old_password = forms.CharField(widget=forms.PasswordInput)
+
+    def __init__(self, administrator, data=None):
+        self.administrator = administrator
+        super().__init__(administrator, data)
+        self.fields["target_user"].initial = administrator.pk
+
+    def clean_old_password(self):
+        password = self.cleaned_data["old_password"]
+        if not self.administrator.check_password(password):
+            raise forms.ValidationError("Incorrect current password.", code="password_incorrect")
+        return password
+
+    def clean(self):
+        # SetPasswordForm validates password similarity against the selected account.
+        self.user = self.cleaned_data.get("target_user") or self.administrator
+        return super().clean()
+
 class SupplierForm(forms.ModelForm):
     class Meta:
         model=Supplier

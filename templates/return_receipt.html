@@ -1,1 +1,44 @@
-{% extends 'base.html' %}{% load words %}{% block content %}<h1>{% t 'returns' %} <bdi>KR-{{ record.pk }}</bdi></h1><p>{{ record.created_at|date:'DATETIME_FORMAT' }} · KD-{{ record.sale_id }}</p><a class="button" href="?download=1">{% t 'download' %}</a><div class="table-wrap"><table><thead><tr><th>{% t 'product' %}</th><th>{% t 'quantity' %}</th><th>{% t 'refund' %}</th></tr></thead><tbody>{% for line in record.lines.all %}<tr><td>{{ line.sale_line.product_name }}</td><td>{{ line.quantity }}</td><td>{{ line.subtotal }}</td></tr>{% endfor %}</tbody></table></div><h2>{% t 'refund' %}: {{ record.total }}</h2><p>{{ record.reason }}</p>{% endblock %}
+{% extends 'base.html' %}
+{% load words %}
+
+{% block content %}
+<form method="post" action="{% url 'language' %}" class="language return-language">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><label for="language">{% t 'language' %}</label><select id="language" name="language"><option value="en" {% if language == 'en' %}selected{% endif %}>English</option><option value="hu" {% if language == 'hu' %}selected{% endif %}>Magyar</option><option value="ar" {% if language == 'ar' %}selected{% endif %}>العربية</option></select><button type="submit" class="quiet">{% t 'save' %}</button></form>
+<section class="return-success">
+  <div class="title-row">
+    <div>
+      <h1>{% t 'return_completed' %}</h1>
+      <p class="page-subtitle">{{ receipt_id }} · {% t 'receipt' %} #KD-{{ record.sale.pk }}</p>
+    </div>
+    <a class="button" href="?download=1">{% t 'download' %}</a>
+  </div>
+  <div class="alert alert-success">
+    <strong>{% t 'return_completed' %}</strong>
+    <span>Inventory updated and audit record created.</span>
+  </div>
+  <section class="panel return-receipt-panel">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>{% t 'product' %}</th><th>{% t 'quantity' %}</th><th>Refund</th></tr>
+        </thead>
+        <tbody>
+          {% for line in record.lines.all %}
+          <tr>
+            <td><strong>{{ line.sale_line.product_name }}</strong></td>
+            <td>{{ line.quantity }}</td>
+            <td class="amount">HUF {{ line.subtotal }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <h2 class="receipt-total">{{ refund_status }}: HUF {{ record.total }}</h2>
+    <p class="receipt-meta">Return reason: {{ record.reason }}</p>
+    <div class="receipt-actions">
+      <a class="button" href="{% url 'receipt' record.sale.pk %}">{% t 'receipt' %}</a>
+      <a class="button primary" href="{% url 'returns' %}">{% t 'returns' %}</a>
+      <a class="button" href="{% url 'audit' %}">View audit log</a>
+    </div>
+  </section>
+</section>
+{% endblock %}

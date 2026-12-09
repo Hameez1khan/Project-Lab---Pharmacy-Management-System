@@ -23,6 +23,13 @@ class ReportingDataTests(TestCase):
         self.assertEqual(report_data(today,today)["summary"]["net_sales"],200)
         self.assertEqual(len(dashboard_data()["trend"]),30)
         self.assertEqual(dashboard_data()["trend"][-1]["net"],200)
+        cards=dashboard_data()
+        self.assertEqual(cards["month_summary"]["net_sales"],200)
+        self.assertEqual(cards["month_summary"]["refunds"],100)
+        self.assertEqual(cards["today_receipts"],1)
+        self.assertEqual(cards["returned_units"],1)
+        self.assertEqual(cards["month_returns"],1)
+        self.assertIsNone(cards["sales_growth"])
 
     def test_workbook_same_database_duplicate_and_conflict(self):
         with tempfile.TemporaryDirectory(dir=settings.RUNTIME) as directory:
@@ -44,4 +51,4 @@ class ReportingDataTests(TestCase):
             for kind in ("daily","monthly","movement","fast","slow","low_stock","reorder","expiry","inventory","suppliers","returns"):
                 self.assertEqual(self.client.get("/reports/",{"kind":kind}).status_code,200)
             self.assertEqual(self.client.get("/").status_code,200)
-            self.assertEqual(self.client.get("/performance/").status_code,200)
+            self.assertEqual(self.client.get("/performance/").status_code,404)

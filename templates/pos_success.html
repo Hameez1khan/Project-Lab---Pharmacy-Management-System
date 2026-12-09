@@ -1,0 +1,3 @@
+{% load words %}{% if completed_sale %}
+<div class="notice" role="status"><strong>{% t 'pos_sale_completed' %}</strong> · KD-{{ completed_sale.pk }} · HUF {{ completed_sale.total|grouped:2 }} <a class="quiet button" href="{% url 'receipt' completed_sale.pk %}">{% t 'pos_view_receipt' %}</a></div>
+{% endif %}

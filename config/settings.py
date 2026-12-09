@@ -17,7 +17,8 @@ if not secret_file.exists():
     except FileExistsError:
         pass
 SECRET_KEY = os.environ.get("WEB_SECRET_KEY") or secret_file.read_text(encoding="utf-8")
-DEBUG = os.environ.get("WEB_DEBUG", "0") == "1"
+# Local development should render the bundled UI assets; disable explicitly for production-style runs.
+DEBUG = os.environ.get("WEB_DEBUG", "1") == "1"
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "testserver"]
 db_path = Path(os.environ.get("WEB_DB_PATH", RUNTIME / "pharmacy.sqlite3")).resolve()
 if db_path == REFERENCE_DIR or REFERENCE_DIR in db_path.parents or BASE_DIR not in db_path.parents:

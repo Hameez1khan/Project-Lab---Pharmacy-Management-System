@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_http_methods
 from .models import User, LoginAttempt, AuditEvent
-from .forms import TeamUserEditForm, TeamPasswordResetForm
+from .forms import TeamUserEditForm, TeamPasswordResetForm, AdminPasswordChangeForm
 from .permissions import admin_required
 
 @require_http_methods(["GET", "POST"])
@@ -76,11 +76,16 @@ def session_view(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def settings_view(request):
-    form = PasswordChangeForm(request.user, request.POST or None)
+    form_class = AdminPasswordChangeForm if request.user.is_admin else PasswordChangeForm
+    form = form_class(request.user, request.POST or None)
     if request.method == "POST" and form.is_valid():
-        user = form.save()
-        update_session_auth_hash(request, user)
-        AuditEvent.objects.create(actor=user, action="password_changed")
+        with transaction.atomic():
+            user = form.save()
+            AuditEvent.objects.create(actor=request.user,
+                action="password_changed" if user.pk == request.user.pk else "user_password_reset",
+                entity="user", entity_id=str(user.pk))
+        if user.pk == request.user.pk:
+            update_session_auth_hash(request, user)
         messages.success(request, "saved")
         return redirect("settings")
     return render(request, "settings.html", {"form": form})

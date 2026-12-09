@@ -55,11 +55,30 @@ def report_data(start,end,kind="daily"):
 def dashboard_data():
     today=timezone.localdate();start=today-timedelta(days=29)
     report=report_data(start,today)
+    month_start=today.replace(day=1)
+    previous_end=month_start-timedelta(days=1)
+    previous_start=previous_end.replace(day=1)
+    comparable_end=previous_start+timedelta(days=min(today.day,previous_end.day)-1)
+    month_summary=report_data(month_start,today)["summary"]
+    previous_net=report_data(previous_start,comparable_end)["summary"]["net_sales"]
+    growth=(month_summary["net_sales"]-previous_net)/abs(previous_net)*100 if previous_net else None
+    card_data={"month_summary":month_summary,"sales_growth":growth,
+        "today_receipts":Sale.objects.filter(created_at__date=today).count(),
+        "available_units":sum(p.usable_stock for p in products_with_stock().filter(active=True)),
+        "month_returns":SaleReturn.objects.filter(created_at__date__range=(month_start,today)).count(),
+        "returned_units":ReturnLine.objects.filter(return_record__created_at__date__range=(month_start,today)).aggregate(n=Sum("quantity"))["n"] or 0}
     by_day={row[0]:row[4] for row in report["rows"]}
     trend=[{"date":(start+timedelta(days=i)).isoformat(),"net":float(by_day.get((start+timedelta(days=i)).isoformat(),0))} for i in range(30)]
     low=products_with_stock().filter(active=True,usable_stock__lt=F("min_stock"))
     expired=Batch.objects.filter(active=True,quantity__gt=0,expiry_date__lt=today)
+    healthy=Batch.objects.filter(active=True,product__active=True,quantity__gt=0,expiry_date__gt=today+timedelta(days=30)).count()
+    health_expired=expired.filter(product__active=True).count()
+    health_soon=Batch.objects.filter(active=True,product__active=True,quantity__gt=0,expiry_date__range=(today,today+timedelta(days=30))).count()
+    health_total=healthy+health_expired+health_soon
+    card_data.update(health_counts=[healthy,health_expired,health_soon],healthy_batches=healthy,
+        health_expired=health_expired,health_soon=health_soon,health_total=health_total,
+        health_percent=100*healthy/health_total if health_total else 0)
     expiring=Batch.objects.select_related("product").filter(active=True,quantity__gt=0,expiry_date__range=(today,today+timedelta(days=30)))
-    return {"summary":report["summary"],"product_count":Product.objects.filter(active=True).count(),"low_count":low.count(),"expired_count":expired.count(),"expiring_count":expiring.count(),
+    return {**card_data,"summary":report["summary"],"product_count":Product.objects.filter(active=True).count(),"low_count":low.count(),"expired_count":expired.count(),"expiring_count":expiring.count(),
         "open_orders":PurchaseOrder.objects.filter(status__in=("pending","ordered","partially_received")).count(),"return_count":SaleReturn.objects.filter(created_at__date__range=(start,today)).count(),
         "trend":trend,"low_stock":low[:8],"expiring":expiring[:8],"recent_sales":Sale.objects.order_by("-created_at")[:6]}

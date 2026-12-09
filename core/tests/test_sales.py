@@ -7,6 +7,32 @@ from core.models import User, Product, Batch, Sale, Prescription, Allocation
 from core.sales import checkout, return_sale
 
 class SalesTests(TestCase):
+    def test_delete_restores_stock_and_blocks_refunded_sales(self):
+        self.user.role='admin'
+        self.user.save()
+        self.client.force_login(self.user)
+        sale=self.sale()
+        response=self.client.post(f'/sales/{sale.pk}/delete/')
+        self.assertEqual(response.status_code,302)
+        self.assertFalse(Sale.objects.filter(pk=sale.pk).exists())
+        self.first.refresh_from_db()
+        self.second.refresh_from_db()
+        self.assertEqual((self.first.quantity,self.second.quantity),(2,5))
+        sale=self.sale()
+        return_sale(sale.pk,[{'sale_line_id':sale.lines.get().pk,'quantity':1}],self.user,uuid.uuid4(),'Unopened return')
+        self.client.post(f'/sales/{sale.pk}/delete/')
+        self.assertTrue(Sale.objects.filter(pk=sale.pk).exists())
+
+    def test_expiry_discount_boundaries(self):
+        from core.sales import price_for
+        self.product.refresh_from_db()
+        today=timezone.localdate()
+        for days, quantity, active, expected in [(0,2,True,90),(30,2,True,90),(31,2,True,100),(-1,2,True,100),(10,0,True,100),(10,2,False,100)]:
+            self.first.expiry_date=today+timedelta(days=days)
+            self.first.quantity=quantity
+            self.first.active=active
+            self.assertEqual(price_for(self.product,[self.first]),expected)
+
     def setUp(self):
         self.user=User.objects.create_user("cashier",password="Bright!River928")
         self.product=Product.objects.create(name="Medicine",dosage_form="Tablet",barcode="1234567890123",category="Test",selling_price="100",purchase_cost="60")
@@ -21,7 +47,7 @@ class SalesTests(TestCase):
         sale=self.sale(token=token)
         self.assertEqual(self.sale(token=token).pk,sale.pk)
         self.assertEqual(list(Allocation.objects.values_list("quantity",flat=True)),[2,2])
-        self.assertEqual(sale.total,400)
+        self.assertEqual(sale.total,360)
         self.first.refresh_from_db(); self.second.refresh_from_db()
         self.assertEqual((self.first.quantity,self.second.quantity),(0,3))
 
@@ -56,7 +82,7 @@ class SalesTests(TestCase):
         items=[{"sale_line_id":sale.lines.get().pk,"quantity":3}]
         record=return_sale(sale.pk,items,self.user,token,"Customer return")
         self.assertEqual(return_sale(sale.pk,items,self.user,token,"Customer return").pk,record.pk)
-        self.assertEqual(record.total,300)
+        self.assertEqual(record.total,270)
         self.first.refresh_from_db(); self.second.refresh_from_db()
         self.assertEqual((self.first.quantity,self.second.quantity),(2,4))
         with self.assertRaises(ValueError):return_sale(sale.pk,items,self.user,uuid.uuid4(),"Customer return")
@@ -66,7 +92,13 @@ class SalesTests(TestCase):
         self.client.post("/pos/cart/",{"product_id":self.product.pk,"quantity":1,"operation":"add"})
         self.client.get("/pos/")
         token=self.client.session["checkout_token"]
-        self.assertEqual(self.client.post("/pos/checkout/",{"token":token,"payment_method":"cash"}).status_code,302)
+        response=self.client.post("/pos/checkout/",{"token":token,"payment_method":"cash"})
+        self.assertRedirects(response,'/pos/',fetch_redirect_response=False)
+        self.assertEqual(self.client.session['cart'],{})
+        response=self.client.get('/pos/')
+        self.assertContains(response,'Sale completed')
+        self.assertContains(response,'View receipt')
+        self.assertNotContains(self.client.get('/pos/'),'Sale completed')
         for language in ("en","hu","ar"):
             self.client.post("/language/",{"language":language})
             for url in ("/pos/","/sales/","/returns/","/prescriptions/","/sales/1/receipt/","/sales/1/return/"):

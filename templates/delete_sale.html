@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% load words %}{% block content %}<h1>{% t 'sales_delete' %} KD-{{ sale.pk }}</h1><p>{% t 'delete_sale_confirm' %}</p><p>HUF {{ sale.total|grouped:2 }}</p><form method="post">{% csrf_token %}<a class="button quiet" href="{% url 'sales' %}">{% t 'cancel' %}</a> <button class="danger">{% t 'sales_delete' %}</button></form>{% endblock %}
